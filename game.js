@@ -351,6 +351,11 @@ document.querySelectorAll('[data-upgrade]').forEach(b=>{
  };
 });
 
+function levelup(){
+ paused=true;
+ $('levelup').classList.remove('hidden');
+}
+
 function finish(){
  active=false;ended=true;
  $('overlay-title').textContent='作戦終了';
