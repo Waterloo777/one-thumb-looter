@@ -131,12 +131,18 @@ function reset(){
  active=true;paused=false;ended=false;
  t=0;spawn=0;shot=0;kills=0;
  level=1;xp=0;need=5;
- hp=baseMaxHp=maxHp=100;
- baseDamage=damage=18;
- baseDelay=delay=.48;
+ hp=baseHp();
+}
+
+function baseHp(){
+ maxHp=100;
+ baseMaxHp=100;
+ hp=100;
+ damage=baseDamage=18;
+ delay=baseDelay=.48;
  armorReduction=0;
  loadInventory();
- hud();
+ return hp;
 }
 
 function hud(){
@@ -351,9 +357,21 @@ document.querySelectorAll('[data-upgrade]').forEach(b=>{
  };
 });
 
+/* レベルアップ画面 */
 function levelup(){
+ const panel=$('levelup');
+
+ if(!panel){
+  paused=false;
+  alert('エラー：レベルアップ画面が見つかりません');
+  return;
+ }
+
+ panel.classList.remove('hidden');
+ panel.style.display='flex';
+ panel.style.zIndex='2000';
+
  paused=true;
- $('levelup').classList.remove('hidden');
 }
 
 function finish(){
@@ -441,8 +459,11 @@ function update(dt){
   if(z<player.r+o.r+4){
    xp++;orbs.splice(i,1);
    if(xp>=need){
-    xp-=need;level++;need=Math.ceil(need*1.32+2);
+    xp-=need;
+    level++;
+    need=Math.ceil(need*1.32+2);
     levelup();
+    return;
    }
   }
  }
@@ -530,6 +551,7 @@ $('start').onclick=()=>{
  reset();
  $('overlay').classList.add('hidden');
  $('levelup').classList.add('hidden');
+ $('levelup').style.display='';
  $('overlay-gear').classList.add('hidden');
  $('hint').classList.add('hidden');
  last=performance.now();
@@ -582,6 +604,7 @@ reset();
 active=false;
 $('overlay').classList.remove('hidden');
 $('overlay-gear').classList.add('hidden');
+$('levelup').classList.add('hidden');
 requestAnimationFrame(draw);
 requestAnimationFrame(loop);
 
