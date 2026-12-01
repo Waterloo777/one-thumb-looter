@@ -1,5 +1,5 @@
 
-const CACHE='one-thumb-looter-v08';
+const CACHE='one-thumb-looter-v09';
 
 const ASSETS=[
  './',
@@ -13,7 +13,17 @@ const ASSETS=[
 self.addEventListener('install',event=>{
  event.waitUntil(
   caches.open(CACHE)
-   .then(cache=>cache.addAll(ASSETS))
+   .then(async cache=>{
+    for(const url of ASSETS){
+     const response=await fetch(
+      new Request(url,{cache:'reload'})
+     );
+     if(!response.ok){
+      throw new Error('Failed to cache: '+url);
+     }
+     await cache.put(url,response);
+    }
+   })
    .then(()=>self.skipWaiting())
  );
 });
