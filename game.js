@@ -547,7 +547,18 @@ function draw(){
  requestAnimationFrame(draw);
 }
 
+/* 出撃・再開ボタン */
 $('start').onclick=()=>{
+ // 一時停止中なら初期化せず、そのまま再開
+ if(active&&paused&&!ended){
+  paused=false;
+  $('overlay').classList.add('hidden');
+  $('start').textContent='出撃する';
+  last=performance.now();
+  return;
+ }
+
+ // 新規出撃・再出撃の場合だけ初期化
  reset();
  $('overlay').classList.add('hidden');
  $('levelup').classList.add('hidden');
