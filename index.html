@@ -1,20 +1,95 @@
-ONE THUMB LOOTERFIELD TEST 0.3 · GEAR DROP
-HP100 / 100
 
-LV1
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14232a">
+<title>ONE THUMB LOOTER</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
 
-ELIMINATIONS0●00:00GEAR 0
-左下をドラッグして移動。射撃は自動。光る装備に近づくと回収。
+<div id="game-container">
+ <canvas id="game"></canvas>
 
-Ⅱ
-FIELD OPERATIONS
-出撃準備完了
-左下のパッドをドラッグして移動。射撃は最も近い敵に自動で行う。
-PRIMARYTACTICAL RIFLEGEAR COLLECTED保存済み装備
-出撃する
-FIELD IMPROVEMENT
-レベルアップ
-テスト用の一時強化を選択。
-火力強化射撃ダメージ +25% 連射性能射撃間隔 -18% 応急処置最大HP +20・全回復
-※仮実装。正式版では拠点で選ぶスキルツリー方式に変更予定。
-OFFLINE FIELD TEST · PROTOTYPE 0.3
+ <div id="hud">
+  <div class="hud-top">
+   <div class="hud-card">
+    <div class="hud-label">LEVEL</div>
+    <div id="level">1</div>
+   </div>
+
+   <div class="hud-card">
+    <div class="hud-label">TIME</div>
+    <div id="time">00:00</div>
+   </div>
+
+   <div class="hud-card">
+    <div class="hud-label">KILLS</div>
+    <div id="kills">0</div>
+   </div>
+
+   <div class="hud-card">
+    <div class="hud-label">GEAR</div>
+    <div id="gear-count">0</div>
+   </div>
+  </div>
+
+  <div class="hp-section">
+   <div class="hp-label">
+    <span>HEALTH</span>
+    <span id="hp">100 / 100</span>
+   </div>
+   <div class="bar-bg">
+    <div id="hpbar" class="bar hp-bar"></div>
+   </div>
+  </div>
+
+  <div class="xp-section">
+   <div class="bar-bg">
+    <div id="xpbar" class="bar xp-bar"></div>
+   </div>
+  </div>
+ </div>
+
+ <div id="hint">左下のスティックで移動<br>射撃は自動</div>
+
+ <div id="stick">
+  <div id="stick-base"></div>
+  <div id="knob"></div>
+ </div>
+
+ <button id="pause">Ⅱ</button>
+
+ <div id="overlay">
+  <div class="overlay-panel">
+   <div class="logo">ONE THUMB<br><span>LOOTER</span></div>
+   <h1 id="overlay-title">出撃準備完了</h1>
+   <p id="overlay-copy">移動して敵を倒し、装備を回収しよう。</p>
+   <button id="start">出撃する</button>
+  </div>
+ </div>
+
+ <div id="levelup" class="hidden">
+  <div class="overlay-panel">
+   <h1>LEVEL UP!</h1>
+   <p>能力を選択</p>
+   <button data-upgrade="damage">武器ダメージ UP</button>
+   <button data-upgrade="rate">射撃速度 UP</button>
+   <button data-upgrade="health">最大体力 UP</button>
+  </div>
+ </div>
+
+ <div id="overlay-gear" class="hidden">
+  <div class="overlay-panel">
+   <h1>GEAR</h1>
+   <p>装備一覧</p>
+  </div>
+ </div>
+</div>
+
+<script src="./game.js"></script>
+</body>
+</html>
