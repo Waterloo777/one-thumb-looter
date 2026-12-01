@@ -224,6 +224,7 @@ function dropGear(e){
 }
 
 function pickupGear(item){
+ item.isNew=true;
  inventory.push(item);
  saveInventory();
  updateGearCount();
@@ -250,15 +251,34 @@ function renderInventory(){
    button.innerHTML=
     '<div><div class="gear-item-name"></div>'+
     '<div class="gear-item-info"></div></div>'+
+    '<span class="gear-item-new"></span>'+
     '<span class="gear-item-mark"></span>';
 
    button.querySelector('.gear-item-name').textContent=item.name;
    button.querySelector('.gear-item-info').textContent=
     slotNames[item.slot]+' / '+item.rarity;
+
+   const newBadge=button.querySelector('.gear-item-new');
+   if(item.isNew){
+    newBadge.textContent='NEW';
+    newBadge.style.display='inline-block';
+    newBadge.style.marginRight='6px';
+    newBadge.style.padding='2px 5px';
+    newBadge.style.borderRadius='5px';
+    newBadge.style.background='#e9a52d';
+    newBadge.style.color='#14232a';
+    newBadge.style.fontSize='10px';
+    newBadge.style.fontWeight='bold';
+   }else{
+    newBadge.style.display='none';
+   }
+
    button.querySelector('.gear-item-mark').textContent=
     isEquipped?'装備中':'詳細';
 
    button.onclick=()=>{
+    item.isNew=false;
+    saveInventory();
     selectedGearId=item.id;
     renderInventory();
    };
@@ -549,7 +569,6 @@ function draw(){
 
 /* 出撃・再開ボタン */
 $('start').onclick=()=>{
- // 一時停止中なら初期化せず、そのまま再開
  if(active&&paused&&!ended){
   paused=false;
   $('overlay').classList.add('hidden');
@@ -558,7 +577,6 @@ $('start').onclick=()=>{
   return;
  }
 
- // 新規出撃・再出撃の場合だけ初期化
  reset();
  $('overlay').classList.add('hidden');
  $('levelup').classList.add('hidden');
