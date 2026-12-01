@@ -20,17 +20,14 @@
     <div class="hud-label">LEVEL</div>
     <div id="level">1</div>
    </div>
-
    <div class="hud-card">
     <div class="hud-label">TIME</div>
     <div id="time">00:00</div>
    </div>
-
    <div class="hud-card">
     <div class="hud-label">KILLS</div>
     <div id="kills">0</div>
    </div>
-
    <div class="hud-card">
     <div class="hud-label">GEAR</div>
     <div id="gear-count">0</div>
@@ -62,6 +59,7 @@
  </div>
 
  <button id="pause">Ⅱ</button>
+ <button id="inventory-open">GEAR</button>
 
  <div id="overlay">
   <div class="overlay-panel">
@@ -83,9 +81,55 @@
  </div>
 
  <div id="overlay-gear" class="hidden">
-  <div class="overlay-panel">
-   <h1>GEAR</h1>
-   <p>装備一覧</p>
+  <div class="gear-panel">
+   <div class="gear-header">
+    <div>
+     <div class="gear-title">INVENTORY</div>
+     <div class="gear-subtitle">装備・所持品</div>
+    </div>
+    <button id="inventory-close">閉じる ✕</button>
+   </div>
+
+   <div class="gear-equipped">
+    <div class="gear-section-title">EQUIPPED GEAR</div>
+    <div class="gear-slots">
+     <div class="gear-slot" data-slot="weapon">
+      <span>WEAPON</span><strong id="equipped-weapon">未装備</strong>
+     </div>
+     <div class="gear-slot" data-slot="mask">
+      <span>MASK</span><strong id="equipped-mask">未装備</strong>
+     </div>
+     <div class="gear-slot" data-slot="chest">
+      <span>CHEST</span><strong id="equipped-chest">未装備</strong>
+     </div>
+     <div class="gear-slot" data-slot="backpack">
+      <span>BACKPACK</span><strong id="equipped-backpack">未装備</strong>
+     </div>
+     <div class="gear-slot" data-slot="gloves">
+      <span>GLOVES</span><strong id="equipped-gloves">未装備</strong>
+     </div>
+     <div class="gear-slot" data-slot="holster">
+      <span>HOLSTER</span><strong id="equipped-holster">未装備</strong>
+     </div>
+     <div class="gear-slot" data-slot="kneepads">
+      <span>KNEEPADS</span><strong id="equipped-kneepads">未装備</strong>
+     </div>
+    </div>
+   </div>
+
+   <div class="gear-section-title">BACKPACK / 所持ギア</div>
+   <div id="inventory-list" class="inventory-list">
+    <div class="inventory-empty">ギアをまだ所持していません</div>
+   </div>
+
+   <div id="gear-detail" class="gear-detail">
+    <div class="inventory-empty">ギアを選択してください</div>
+   </div>
+
+   <div class="gear-actions">
+    <button id="gear-equip" disabled>装備する</button>
+    <button id="gear-close-bottom">閉じる</button>
+   </div>
   </div>
  </div>
 </div>
