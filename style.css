@@ -248,3 +248,19 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
  }
  body{background:#080e12}
 }
+
+#inventory-open {
+  display: block !important;
+  position: fixed !important;
+  top: 360px !important;
+  right: 24px !important;
+  z-index: 1000 !important;
+  padding: 14px 24px !important;
+  border: 1px solid #e0b66d !important;
+  border-radius: 12px !important;
+  background: #263a40 !important;
+  color: #f4d18a !important;
+  font-size: 16px !important;
+  font-weight: bold !important;
+  letter-spacing: 2px !important;
+}
