@@ -507,8 +507,8 @@ function updateEquippedDisplay(){
    selectedGearId=item.id;
    renderInventory();
   };
+ }
 }
-
 /* インベントリ */
 function openInventory(){
  /* すでに開いている場合は何もしない */
