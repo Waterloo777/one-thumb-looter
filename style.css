@@ -264,3 +264,16 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   font-weight: bold !important;
   letter-spacing: 2px !important;
 }
+/* NEWバッジ表示 */
+.gear-item-new {
+  display: inline-block;
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-right: 6px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #e9a52d;
+  color: #14232a;
+  font-size: 10px;
+  font-weight: 900;
+}
