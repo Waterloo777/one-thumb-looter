@@ -1,5 +1,5 @@
 
-const CACHE='one-thumb-looter-v07';
+const CACHE='one-thumb-looter-v08';
 
 const ASSETS=[
  './',
