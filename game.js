@@ -1,4 +1,3 @@
-
 (()=>{
 const c=document.getElementById('game');
 const g=c.getContext('2d');
@@ -231,6 +230,7 @@ function pickupGear(item){
  pop(player.x,player.y,item.color,12);
 }
 
+/* ギア一覧表示 */
 function renderInventory(){
  const list=$('inventory-list');
  const detail=$('gear-detail');
@@ -243,35 +243,44 @@ function renderInventory(){
   list.innerHTML='<div class="inventory-empty">ギアをまだ所持していません</div>';
  }else{
   const sorted=[...inventory].reverse();
+
   for(const item of sorted){
    const isEquipped=equipped[item.slot]===item.id;
    const button=document.createElement('button');
+
    button.className='gear-item'+(selectedGearId===item.id?' selected':'');
    button.style.borderLeftColor=item.color;
+
    button.innerHTML=
     '<div><div class="gear-item-name"></div>'+
     '<div class="gear-item-info"></div></div>'+
-    '<span class="gear-item-new"></span>'+
     '<span class="gear-item-mark"></span>';
 
-   button.querySelector('.gear-item-name').textContent=item.name;
+   const nameEl=button.querySelector('.gear-item-name');
+   nameEl.textContent=item.name;
+
+   /* NEWラベルを装備名の中に追加 */
+   if(item.isNew===true){
+    const badge=document.createElement('span');
+    badge.className='gear-item-new';
+    badge.textContent='NEW';
+
+    badge.style.display='inline-block';
+    badge.style.marginLeft='8px';
+    badge.style.padding='2px 6px';
+    badge.style.borderRadius='5px';
+    badge.style.background='#e9a52d';
+    badge.style.color='#14232a';
+    badge.style.fontSize='10px';
+    badge.style.fontWeight='900';
+    badge.style.whiteSpace='nowrap';
+    badge.style.verticalAlign='middle';
+
+    nameEl.appendChild(badge);
+   }
+
    button.querySelector('.gear-item-info').textContent=
     slotNames[item.slot]+' / '+item.rarity;
-
-   const newBadge=button.querySelector('.gear-item-new');
-   if(item.isNew){
-    newBadge.textContent='NEW';
-    newBadge.style.display='inline-block';
-    newBadge.style.marginRight='6px';
-    newBadge.style.padding='2px 5px';
-    newBadge.style.borderRadius='5px';
-    newBadge.style.background='#e9a52d';
-    newBadge.style.color='#14232a';
-    newBadge.style.fontSize='10px';
-    newBadge.style.fontWeight='bold';
-   }else{
-    newBadge.style.display='none';
-   }
 
    button.querySelector('.gear-item-mark').textContent=
     isEquipped?'装備中':'詳細';
@@ -282,6 +291,7 @@ function renderInventory(){
     selectedGearId=item.id;
     renderInventory();
    };
+
    list.appendChild(button);
   }
  }
@@ -295,6 +305,7 @@ function renderInventory(){
  }
 
  const isEquipped=equipped[selected.slot]===selected.id;
+
  detail.innerHTML=
   '<div class="gear-detail-name"></div>'+
   '<div class="gear-detail-rarity"></div>'+
@@ -306,6 +317,7 @@ function renderInventory(){
   '</div>';
 
  detail.querySelector('.gear-detail-name').textContent=selected.name;
+
  const rarityEl=detail.querySelector('.gear-detail-rarity');
  rarityEl.textContent=selected.rarity+' / '+slotNames[selected.slot];
  rarityEl.style.color=selected.color;
@@ -408,6 +420,7 @@ function update(dt){
 
  t+=dt;
  spawn-=dt;
+
  if(spawn<=0){
   spawnEnemy();
   spawn=Math.max(.34,1.2-t*.004);
@@ -418,6 +431,7 @@ function update(dt){
  player.inv=Math.max(0,player.inv-dt);
 
  shot-=dt;
+
  if(shot<=0&&enemies.length){
   let e=nearest(),a=Math.atan2(e.y-player.y,e.x-player.x);
   bullets.push({
@@ -472,12 +486,15 @@ function update(dt){
 
  for(let i=orbs.length-1;i>=0;i--){
   let o=orbs[i],z=d(player,o);
+
   if(z<110){
    o.x+=(player.x-o.x)*Math.min(1,dt*4);
    o.y+=(player.y-o.y)*Math.min(1,dt*4);
   }
+
   if(z<player.r+o.r+4){
    xp++;orbs.splice(i,1);
+
    if(xp>=need){
     xp-=need;
     level++;
@@ -490,6 +507,7 @@ function update(dt){
 
  for(let i=drops.length-1;i>=0;i--){
   let o=drops[i];
+
   if(d(player,o)<player.r+o.r+12){
    pickupGear(o.item);
    drops.splice(i,1);
@@ -501,6 +519,7 @@ function update(dt){
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
   if(p.life<=0)fx.splice(i,1);
  }
+
  hud();
 }
 
@@ -510,10 +529,13 @@ function draw(){
  g.fillRect(0,0,W,H);
 
  g.strokeStyle='#31434a55';
+
  for(let x=0;x<W;x+=42){
   g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
  }
+
  let off=(t*12)%42;
+
  for(let y=-42+off;y<H;y+=42){
   g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();
  }
@@ -564,6 +586,7 @@ function draw(){
   g.beginPath();g.arc(player.x,player.y,player.r+4,0,7);g.stroke();
   g.globalAlpha=1;
  }
+
  requestAnimationFrame(draw);
 }
 
@@ -588,6 +611,7 @@ $('start').onclick=()=>{
 
 $('pause').onclick=()=>{
  if(!active||ended)return;
+
  paused=!paused;
  $('overlay-title').textContent=paused?'作戦一時停止':'出撃準備完了';
  $('overlay-copy').textContent=paused?
@@ -604,7 +628,9 @@ function set(e){
  let dx=e.clientX-(b.left+b.width/2);
  let dy=e.clientY-(b.top+b.height/2);
  let len=Math.hypot(dx,dy),m=35;
+
  if(len>m){dx=dx/len*m;dy=dy/len*m}
+
  knob.style.transform=`translate(${dx}px,${dy}px)`;
  move={x:dx/m,y:dy/m};
 }
@@ -614,19 +640,26 @@ stick.onpointerdown=e=>{
  stick.setPointerCapture(pointer);
  set(e);
 };
-stick.onpointermove=e=>{if(e.pointerId===pointer)set(e)};
+
+stick.onpointermove=e=>{
+ if(e.pointerId===pointer)set(e);
+};
+
 function release(e){
  if(e.pointerId===pointer){
   pointer=null;move={x:0,y:0};
   knob.style.transform='translate(0,0)';
  }
 }
+
 stick.onpointerup=release;
 stick.onpointercancel=release;
 
 function loop(now){
  let dt=Math.min(.04,(now-last)/1000||0);
- last=now;update(dt);requestAnimationFrame(loop);
+ last=now;
+ update(dt);
+ requestAnimationFrame(loop);
 }
 
 reset();
@@ -634,6 +667,7 @@ active=false;
 $('overlay').classList.remove('hidden');
 $('overlay-gear').classList.add('hidden');
 $('levelup').classList.add('hidden');
+
 requestAnimationFrame(draw);
 requestAnimationFrame(loop);
 
