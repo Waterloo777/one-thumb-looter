@@ -144,6 +144,8 @@ function updateMaterialDisplay(){
  if(!list)return;
 
  if(panel){
+  panel.style.display='block';
+  panel.style.visibility='visible';
   panel.style.margin='8px 0 12px';
   panel.style.padding='8px';
   panel.style.border='1px solid #40535a';
@@ -376,6 +378,7 @@ function renderInventory(){
  if(!selected){
   detail.innerHTML='<div class="inventory-empty">ギアを選択してください</div>';
   equipButton.disabled=true;
+  equipButton.textContent='装備する';
   return;
  }
 
@@ -447,7 +450,13 @@ function dismantleSelected(){
   return;
  }
 
- const amount=rollMaterialAmount(item.rarity);
+ /* 初回だけ抽選し、ギアデータに保存 */
+ if(!Number.isInteger(item.pendingDismantleAmount)){
+  item.pendingDismantleAmount=rollMaterialAmount(item.rarity);
+  saveInventory();
+ }
+
+ const amount=item.pendingDismantleAmount;
 
  const confirmed=confirm(
   item.name+' ('+item.rarity+') を分解しますか？\n\n'+
@@ -480,18 +489,31 @@ function equipSelected(){
  renderInventory();
 }
 
+/* 装備中一覧の表示・タップ操作 */
 function updateEquippedDisplay(){
  for(const slot of gearSlots){
   const el=$('equipped-'+slot);
   if(!el)continue;
+
   const item=inventory.find(x=>x.id===equipped[slot]);
+
   el.textContent=item?item.name:'未装備';
   el.style.color=item?item.color:'#e5ecee';
+  el.style.cursor=item?'pointer':'default';
+
+  el.onclick=()=>{
+   if(!item)return;
+
+   selectedGearId=item.id;
+   renderInventory();
+  };
 }
 
-}
-
+/* インベントリ */
 function openInventory(){
+ /* すでに開いている場合は何もしない */
+ if(!$('overlay-gear').classList.contains('hidden'))return;
+
  inventoryWasActive=active&&!paused;
  if(inventoryWasActive)paused=true;
 
@@ -504,9 +526,11 @@ function openInventory(){
 
 function closeInventory(){
  $('overlay-gear').classList.add('hidden');
+
  if(inventoryWasActive&&active&&!ended){
   paused=false;
  }
+
  inventoryWasActive=false;
 }
 
