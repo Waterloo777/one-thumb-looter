@@ -9,13 +9,28 @@ let enemies=[],bullets=[],orbs=[],fx=[],drops=[];
 let active=false,paused=false,ended=false;
 let t=0,last=0,spawn=0,shot=0,kills=0,level=1,xp=0,need=5;
 let hp=100,maxHp=100,damage=18,delay=.48;
+let baseDamage=18,baseMaxHp=100,baseDelay=.48;
+let armorReduction=0;
 let move={x:0,y:0},pointer=null;
 let inventory=[];
+let equipped={};
+let selectedGearId=null;
+let inventoryWasActive=false;
 
 const gearSlots=[
  'weapon','mask','chest','backpack',
  'gloves','holster','kneepads'
 ];
+
+const slotNames={
+ weapon:'武器',
+ mask:'マスク',
+ chest:'ボディアーマー',
+ backpack:'バックパック',
+ gloves:'グローブ',
+ holster:'ホルスター',
+ kneepads:'ニーパッド'
+};
 
 const rarity=[
  {name:'Common',color:'#b9c0c5',weight:55},
@@ -62,11 +77,24 @@ function loadInventory(){
   inventory=saved?JSON.parse(saved):[];
   if(!Array.isArray(inventory))inventory=[];
  }catch(e){inventory=[]}
+
+ try{
+  const saved=JSON.parse(localStorage.getItem('otl_equipped')||'{}');
+  equipped={};
+  for(const slot of gearSlots){
+   const id=saved[slot];
+   const item=inventory.find(x=>x.id===id&&x.slot===slot);
+   if(item)equipped[slot]=item.id;
+  }
+ }catch(e){equipped={}}
+
+ applyGearStats();
 }
 
 function saveInventory(){
  try{
   localStorage.setItem('otl_inventory',JSON.stringify(inventory));
+  localStorage.setItem('otl_equipped',JSON.stringify(equipped));
  }catch(e){}
 }
 
@@ -75,13 +103,38 @@ function updateGearCount(){
  if(el)el.textContent=inventory.length;
 }
 
+function getEquippedItems(){
+ return gearSlots
+  .map(slot=>inventory.find(item=>item.id===equipped[slot]))
+  .filter(Boolean);
+}
+
+function applyGearStats(){
+ const items=getEquippedItems();
+ const sum=key=>items.reduce((n,item)=>n+(Number(item[key])||0),0);
+
+ const oldMax=maxHp;
+ damage=baseDamage+sum('damage');
+ maxHp=baseMaxHp+sum('health');
+ delay=baseDelay/(1+sum('rate')*.04);
+ armorReduction=Math.min(.5,sum('armor')*.02);
+
+ if(player){
+  hp=Math.max(1,Math.min(maxHp,hp+(maxHp-oldMax)));
+ }
+ hud();
+}
+
 function reset(){
  player={x:W/2,y:H*.56,r:13,speed:190,inv:0};
  enemies=[];bullets=[];orbs=[];fx=[];drops=[];
  active=true;paused=false;ended=false;
  t=0;spawn=0;shot=0;kills=0;
  level=1;xp=0;need=5;
- hp=maxHp=100;damage=18;delay=.48;
+ hp=baseMaxHp=maxHp=100;
+ baseDamage=damage=18;
+ baseDelay=delay=.48;
+ armorReduction=0;
  loadInventory();
  hud();
 }
@@ -171,16 +224,127 @@ function pickupGear(item){
  pop(player.x,player.y,item.color,12);
 }
 
-function levelup(){
- paused=true;
- $('levelup').classList.remove('hidden');
+function renderInventory(){
+ const list=$('inventory-list');
+ const detail=$('gear-detail');
+ const equipButton=$('gear-equip');
+ if(!list||!detail||!equipButton)return;
+
+ list.innerHTML='';
+
+ if(inventory.length===0){
+  list.innerHTML='<div class="inventory-empty">ギアをまだ所持していません</div>';
+ }else{
+  const sorted=[...inventory].reverse();
+  for(const item of sorted){
+   const isEquipped=equipped[item.slot]===item.id;
+   const button=document.createElement('button');
+   button.className='gear-item'+(selectedGearId===item.id?' selected':'');
+   button.style.borderLeftColor=item.color;
+   button.innerHTML=
+    '<div><div class="gear-item-name"></div>'+
+    '<div class="gear-item-info"></div></div>'+
+    '<span class="gear-item-mark"></span>';
+
+   button.querySelector('.gear-item-name').textContent=item.name;
+   button.querySelector('.gear-item-info').textContent=
+    slotNames[item.slot]+' / '+item.rarity;
+   button.querySelector('.gear-item-mark').textContent=
+    isEquipped?'装備中':'詳細';
+
+   button.onclick=()=>{
+    selectedGearId=item.id;
+    renderInventory();
+   };
+   list.appendChild(button);
+  }
+ }
+
+ const selected=inventory.find(x=>x.id===selectedGearId);
+
+ if(!selected){
+  detail.innerHTML='<div class="inventory-empty">ギアを選択してください</div>';
+  equipButton.disabled=true;
+  return;
+ }
+
+ const isEquipped=equipped[selected.slot]===selected.id;
+ detail.innerHTML=
+  '<div class="gear-detail-name"></div>'+
+  '<div class="gear-detail-rarity"></div>'+
+  '<div class="gear-stats">'+
+  '<div class="gear-stat">武器ダメージ<strong>+'+selected.damage+'</strong></div>'+
+  '<div class="gear-stat">体力<strong>+'+selected.health+'</strong></div>'+
+  '<div class="gear-stat">連射性能<strong>+'+selected.rate+'</strong></div>'+
+  '<div class="gear-stat">アーマー<strong>+'+selected.armor+'</strong></div>'+
+  '</div>';
+
+ detail.querySelector('.gear-detail-name').textContent=selected.name;
+ const rarityEl=detail.querySelector('.gear-detail-rarity');
+ rarityEl.textContent=selected.rarity+' / '+slotNames[selected.slot];
+ rarityEl.style.color=selected.color;
+
+ equipButton.disabled=isEquipped;
+ equipButton.textContent=isEquipped?'装備中':'装備する';
 }
+
+function equipSelected(){
+ const item=inventory.find(x=>x.id===selectedGearId);
+ if(!item)return;
+
+ equipped[item.slot]=item.id;
+ saveInventory();
+ applyGearStats();
+ renderInventory();
+}
+
+function updateEquippedDisplay(){
+ for(const slot of gearSlots){
+  const el=$('equipped-'+slot);
+  if(!el)continue;
+  const item=inventory.find(x=>x.id===equipped[slot]);
+  el.textContent=item?item.name:'未装備';
+  el.style.color=item?item.color:'#e5ecee';
+ }
+}
+
+function openInventory(){
+ inventoryWasActive=active&&!paused;
+ if(inventoryWasActive)paused=true;
+
+ selectedGearId=null;
+ updateEquippedDisplay();
+ renderInventory();
+ $('overlay-gear').classList.remove('hidden');
+}
+
+function closeInventory(){
+ $('overlay-gear').classList.add('hidden');
+ if(inventoryWasActive&&active&&!ended){
+  paused=false;
+ }
+ inventoryWasActive=false;
+}
+
+$('inventory-open').onclick=openInventory;
+$('inventory-close').onclick=closeInventory;
+$('gear-close-bottom').onclick=closeInventory;
+$('gear-equip').onclick=equipSelected;
 
 document.querySelectorAll('[data-upgrade]').forEach(b=>{
  b.onclick=()=>{
-  if(b.dataset.upgrade==='damage')damage*=1.25;
-  if(b.dataset.upgrade==='rate')delay*=.82;
-  if(b.dataset.upgrade==='health'){maxHp+=20;hp=maxHp}
+  if(b.dataset.upgrade==='damage'){
+   baseDamage*=1.25;
+  }
+  if(b.dataset.upgrade==='rate'){
+   baseDelay*=.82;
+  }
+  if(b.dataset.upgrade==='health'){
+   baseMaxHp+=20;
+   maxHp+=20;
+   hp=maxHp;
+  }
+  applyGearStats();
   $('levelup').classList.add('hidden');
   paused=false;
   hud();
@@ -190,7 +354,8 @@ document.querySelectorAll('[data-upgrade]').forEach(b=>{
 function finish(){
  active=false;ended=true;
  $('overlay-title').textContent='作戦終了';
- $('overlay-copy').textContent=`撃破 ${kills} · LV ${level} · 生存 ${$('time').textContent}`;
+ $('overlay-copy').textContent=
+  `撃破 ${kills} · LV ${level} · 生存 ${$('time').textContent}`;
  $('start').textContent='もう一度出撃';
  $('overlay').classList.remove('hidden');
 }
@@ -228,7 +393,8 @@ function update(dt){
   e.y+=Math.sin(a)*e.speed*dt;
 
   if(d(player,e)<player.r+e.r&&player.inv<=0){
-   hp-=e.heavy?18:10;
+   const incoming=e.heavy?18:10;
+   hp-=incoming*(1-armorReduction);
    player.inv=.65;
    pop(player.x,player.y,'#e46b57',8);
    if(hp<=0){hp=0;finish()}
@@ -358,6 +524,8 @@ function draw(){
 $('start').onclick=()=>{
  reset();
  $('overlay').classList.add('hidden');
+ $('levelup').classList.add('hidden');
+ $('overlay-gear').classList.add('hidden');
  $('hint').classList.add('hidden');
  last=performance.now();
 };
@@ -366,7 +534,9 @@ $('pause').onclick=()=>{
  if(!active||ended)return;
  paused=!paused;
  $('overlay-title').textContent=paused?'作戦一時停止':'出撃準備完了';
- $('overlay-copy').textContent=paused?'再開するには下のボタンを押す。':'左下をドラッグして移動。射撃は自動。';
+ $('overlay-copy').textContent=paused?
+  '再開するには下のボタンを押す。':
+  '左下をドラッグして移動。射撃は自動。';
  $('start').textContent=paused?'再開':'出撃する';
  $('overlay').classList.toggle('hidden',!paused);
 };
@@ -406,6 +576,7 @@ function loop(now){
 reset();
 active=false;
 $('overlay').classList.remove('hidden');
+$('overlay-gear').classList.add('hidden');
 requestAnimationFrame(draw);
 requestAnimationFrame(loop);
 
