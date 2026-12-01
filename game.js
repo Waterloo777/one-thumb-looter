@@ -501,16 +501,16 @@ function updateEquippedDisplay(){
   el.style.color=item?item.color:'#e5ecee';
   el.style.cursor=item?'pointer':'default';
 
-  el.onclick=()=>{
-   if(!item)return;
+     el.onclick=()=>{
+    if(!item)return;
 
-   selectedGearId=item.id;
-   renderInventory();
-  };
+    selectedGearId=item.id;
+    renderInventory();
+   };
+  }
  }
-}
-/* インベントリ */
-function openInventory(){
+ /* インベントリ */
+ function openInventory(){
  /* すでに開いている場合は何もしない */
  if(!$('overlay-gear').classList.contains('hidden'))return;
 
