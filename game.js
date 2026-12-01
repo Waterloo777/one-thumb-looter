@@ -1,3 +1,4 @@
+
 (()=>{
 const c=document.getElementById('game');
 const g=c.getContext('2d');
@@ -15,6 +16,15 @@ let inventory=[];
 let equipped={};
 let selectedGearId=null;
 let inventoryWasActive=false;
+
+/* 素材 */
+let materials={
+ Common:0,
+ Uncommon:0,
+ Rare:0,
+ Epic:0,
+ Legendary:0
+};
 
 const gearSlots=[
  'weapon','mask','chest','backpack',
@@ -38,6 +48,15 @@ const rarity=[
  {name:'Epic',color:'#bd75e9',weight:6},
  {name:'Legendary',color:'#e9a52d',weight:1}
 ];
+
+/* 分解時の素材獲得確率 */
+const materialRates={
+ Common:[5,10,15,25,45],
+ Uncommon:[10,15,25,30,20],
+ Rare:[15,20,30,25,10],
+ Epic:[25,30,25,15,5],
+ Legendary:[40,30,20,8,2]
+};
 
 const gearNames={
  weapon:['アサルトライフル','SMG','ショットガン'],
@@ -70,6 +89,7 @@ function segmentHit(ax,ay,bx,by,cx,cy,radius){
  return Math.hypot(cx-px,cy-py)<=radius;
 }
 
+/* データ読み込み */
 function loadInventory(){
  try{
   const saved=localStorage.getItem('otl_inventory');
@@ -87,19 +107,77 @@ function loadInventory(){
   }
  }catch(e){equipped={}}
 
+ /* 素材データ読み込み */
+ try{
+  const saved=JSON.parse(localStorage.getItem('otl_materials')||'{}');
+  for(const q of rarity){
+   const value=Number(saved[q.name]);
+   materials[q.name]=Number.isFinite(value)&&value>=0?Math.floor(value):0;
+  }
+ }catch(e){
+  materials={
+   Common:0,Uncommon:0,Rare:0,Epic:0,Legendary:0
+  };
+ }
+
  applyGearStats();
+ updateMaterialDisplay();
 }
 
 function saveInventory(){
  try{
   localStorage.setItem('otl_inventory',JSON.stringify(inventory));
   localStorage.setItem('otl_equipped',JSON.stringify(equipped));
+  localStorage.setItem('otl_materials',JSON.stringify(materials));
  }catch(e){}
 }
 
 function updateGearCount(){
  const el=$('gear-count');
  if(el)el.textContent=inventory.length;
+}
+
+/* 素材表示 */
+function updateMaterialDisplay(){
+ const panel=document.querySelector('.material-panel');
+ const list=$('material-list');
+ if(!list)return;
+
+ if(panel){
+  panel.style.margin='8px 0 12px';
+  panel.style.padding='8px';
+  panel.style.border='1px solid #40535a';
+  panel.style.borderRadius='9px';
+  panel.style.background='#1a2a30';
+ }
+
+ list.style.display='grid';
+ list.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
+ list.style.gap='4px';
+ list.style.textAlign='center';
+
+ const colors={
+  Common:'#b9c0c5',
+  Uncommon:'#55c878',
+  Rare:'#48a9f5',
+  Epic:'#bd75e9',
+  Legendary:'#e9a52d'
+ };
+
+ for(const q of rarity){
+  const el=$('material-'+q.name.toLowerCase());
+  if(!el)continue;
+  el.textContent=materials[q.name];
+  el.style.color=colors[q.name];
+  el.style.fontWeight='bold';
+ }
+
+ for(const item of list.children){
+  item.style.fontSize='9px';
+  item.style.color='#cbd5d8';
+  item.style.minWidth='0';
+  item.style.overflow='hidden';
+ }
 }
 
 function getEquippedItems(){
@@ -259,12 +337,10 @@ function renderInventory(){
    const nameEl=button.querySelector('.gear-item-name');
    nameEl.textContent=item.name;
 
-   /* NEWラベルを装備名の中に追加 */
    if(item.isNew===true){
     const badge=document.createElement('span');
     badge.className='gear-item-new';
     badge.textContent='NEW';
-
     badge.style.display='inline-block';
     badge.style.marginLeft='8px';
     badge.style.padding='2px 6px';
@@ -275,7 +351,6 @@ function renderInventory(){
     badge.style.fontWeight='900';
     badge.style.whiteSpace='nowrap';
     badge.style.verticalAlign='middle';
-
     nameEl.appendChild(badge);
    }
 
@@ -324,8 +399,76 @@ function renderInventory(){
 
  equipButton.disabled=isEquipped;
  equipButton.textContent=isEquipped?'装備中':'装備する';
+
+ /* 分解ボタン */
+ const dismantleButton=document.createElement('button');
+ dismantleButton.id='gear-dismantle';
+ dismantleButton.textContent=isEquipped?'装備中のため分解不可':'分解する';
+ dismantleButton.disabled=isEquipped;
+
+ dismantleButton.style.display='block';
+ dismantleButton.style.width='100%';
+ dismantleButton.style.minHeight='38px';
+ dismantleButton.style.marginTop='9px';
+ dismantleButton.style.border='1px solid #c78b55';
+ dismantleButton.style.borderRadius='8px';
+ dismantleButton.style.background=isEquipped?'#344248':'#49362c';
+ dismantleButton.style.color=isEquipped?'#9aa5a8':'#f2c28c';
+ dismantleButton.style.fontSize='12px';
+ dismantleButton.style.fontWeight='bold';
+
+ dismantleButton.onclick=()=>dismantleSelected();
+
+ detail.appendChild(dismantleButton);
 }
 
+/* 素材獲得数を抽選 */
+function rollMaterialAmount(rarityName){
+ const rates=materialRates[rarityName];
+ if(!rates)return 1;
+
+ let n=Math.random()*100;
+ let total=0;
+
+ for(let i=0;i<rates.length;i++){
+  total+=rates[i];
+  if(n<total)return i+1;
+ }
+ return 5;
+}
+
+/* ギア分解 */
+function dismantleSelected(){
+ const item=inventory.find(x=>x.id===selectedGearId);
+ if(!item)return;
+
+ if(equipped[item.slot]===item.id){
+  alert('装備中のギアは分解できません。');
+  return;
+ }
+
+ const amount=rollMaterialAmount(item.rarity);
+
+ const confirmed=confirm(
+  item.name+' ('+item.rarity+') を分解しますか？\n\n'+
+  '獲得素材：'+item.rarity+' × '+amount+'\n\n'+
+  '分解したギアは失われます。'
+ );
+
+ if(!confirmed)return;
+
+ materials[item.rarity]=(materials[item.rarity]||0)+amount;
+
+ inventory=inventory.filter(x=>x.id!==item.id);
+ selectedGearId=null;
+
+ saveInventory();
+ updateGearCount();
+ updateMaterialDisplay();
+ renderInventory();
+}
+
+/* 装備 */
 function equipSelected(){
  const item=inventory.find(x=>x.id===selectedGearId);
  if(!item)return;
@@ -333,6 +476,7 @@ function equipSelected(){
  equipped[item.slot]=item.id;
  saveInventory();
  applyGearStats();
+ updateEquippedDisplay();
  renderInventory();
 }
 
@@ -343,7 +487,8 @@ function updateEquippedDisplay(){
   const item=inventory.find(x=>x.id===equipped[slot]);
   el.textContent=item?item.name:'未装備';
   el.style.color=item?item.color:'#e5ecee';
- }
+}
+
 }
 
 function openInventory(){
@@ -352,6 +497,7 @@ function openInventory(){
 
  selectedGearId=null;
  updateEquippedDisplay();
+ updateMaterialDisplay();
  renderInventory();
  $('overlay-gear').classList.remove('hidden');
 }
